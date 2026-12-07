@@ -1052,19 +1052,27 @@
             }
 
             try {
-                const snapshot = await db.collection('users').where('login', '==', login).get();
-                
-                if (snapshot.empty) {
+                const normalizedLogin = login.normalize('NFKC').trim().toLocaleLowerCase('ru');
+                const snapshot = await db.collection('users').get();
+
+                const matchingUsers = snapshot.docs
+                    .map(doc => ({ id: doc.id, ...doc.data() }))
+                    .filter(user => String(user.login || '')
+                        .normalize('NFKC').trim().toLocaleLowerCase('ru') === normalizedLogin);
+
+                if (matchingUsers.length === 0) {
                     alert('Ошибка: аккаунт не найден.');
                     return;
                 }
 
-                let userDoc = null;
-                snapshot.forEach(doc => {
-                    userDoc = { id: doc.id, ...doc.data() };
-                });
+                if (matchingUsers.length > 1) {
+                    alert('Найдено несколько аккаунтов с таким логином. Обратитесь к администратору.');
+                    return;
+                }
 
-                if (userDoc.password !== pass) {
+                const userDoc = matchingUsers[0];
+
+                if (String(userDoc.password || '') !== pass) {
                     alert('Неверный пароль.');
                     return;
                 }
@@ -1117,21 +1125,12 @@
             }
 
             try {
-                // Проверяем именно значение логина, а не только checkSnap.empty.
-                // В некоторых старых/тестовых наборах данных запрос может вернуть
-                // документы с некорректными полями; они не должны блокировать регистрацию.
-                const normalizedLogin = login.trim().toLocaleLowerCase();
-                const checkSnap = await db.collection('users').where('login', '==', login).get();
-                let loginAlreadyExists = false;
-
-                checkSnap.forEach((doc) => {
-                    const existingLogin = String((doc.data() || {}).login || '')
-                        .trim()
-                        .toLocaleLowerCase();
-
-                    if (existingLogin && existingLogin === normalizedLogin) {
-                        loginAlreadyExists = true;
-                    }
+                const normalizedLogin = login.normalize('NFKC').trim().toLocaleLowerCase('ru');
+                const usersSnap = await db.collection('users').get();
+                const loginAlreadyExists = usersSnap.docs.some((doc) => {
+                    const storedLogin = String((doc.data() || {}).login || '')
+                        .normalize('NFKC').trim().toLocaleLowerCase('ru');
+                    return storedLogin !== '' && storedLogin === normalizedLogin;
                 });
 
                 if (loginAlreadyExists) {
