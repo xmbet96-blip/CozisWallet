@@ -47,6 +47,7 @@
     <!-- Подключаем Firebase SDK (Compat версии для работы прямо в браузере) -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
     <style>
         :root {
@@ -925,18 +926,37 @@
         }
 
         // ======= КОНФИГУРАЦИЯ FIREBASE =======
+        // Единый Firebase-проект Cozis NFC. Аккаунты Wallet остаются
+        // в отдельной корневой коллекции users (db.collection('users')).
         const firebaseConfig = {
-            apiKey: "AIzaSyDLRUPasEl1_fkGi3ApAryPbw08dSyxPgM",
-            authDomain: "coziswallet.firebaseapp.com",
-            projectId: "coziswallet",
-            storageBucket: "coziswallet.firebasestorage.app",
-            messagingSenderId: "650797575586",
-            appId: "1:650797575586:web:4427cf0e850b39fc7316fb",
-            measurementId: "G-4PY74LBSK2"
+            apiKey: "AIzaSyA2SA4DjiYfxk_n-10xg5o8-MFJwTv_QFM",
+            authDomain: "cozisnfc.firebaseapp.com",
+            databaseURL: "https://cozisnfc-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "cozisnfc",
+            storageBucket: "cozisnfc.firebasestorage.app",
+            messagingSenderId: "724371737201",
+            appId: "1:724371737201:web:96078dedb1e25094e6a9d0",
+            measurementId: "G-NLK7RHJ2WK"
         };
 
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
+        const auth = firebase.auth();
+        // Cozis NFC использует анонимную Firebase Authentication.
+        // Wallet выполняет операции Firestore только после готовности auth.
+        const firebaseAuthReady = auth.currentUser
+            ? Promise.resolve(auth.currentUser)
+            : auth.signInAnonymously().then(result => result.user);
+
+        function normalizeWalletLogin(value) {
+            return String(value ?? '')
+                .normalize('NFKC')
+                .replace(/[\\u200B-\\u200D\\uFEFF]/g, '')
+                .replace(/\\s+/gu, ' ')
+                .trim()
+                .toLocaleLowerCase('ru');
+        }
+
 
         const cardGradients = [
             'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
@@ -999,6 +1019,7 @@
         async function syncUserDataToCloud() {
             if (!currentAuthUserDocId) return;
             try {
+                await firebaseAuthReady;
                 await db.collection('users').doc(currentAuthUserDocId).update({
                     cards: appState.cards,
                     pin: appState.pin,
@@ -1043,25 +1064,43 @@
         }
 
         async function handleLogin() {
-            const login = document.getElementById('login-user').value.trim();
-            const pass = document.getElementById('login-pass').value.trim();
+            const login = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
 
-            if(!login || !pass) {
+            if (!String(login).trim() || !String(pass).trim()) {
                 alert('Заполните все поля!');
                 return;
             }
 
             try {
-                const normalizedLogin = login.normalize('NFKC').trim().toLocaleLowerCase('ru');
+                await firebaseAuthReady;
+                const normalizedLogin = normalizeWalletLogin(login);
                 const snapshot = await db.collection('users').get();
 
                 const matchingUsers = snapshot.docs
                     .map(doc => ({ id: doc.id, ...doc.data() }))
-                    .filter(user => String(user.login || '')
-                        .normalize('NFKC').trim().toLocaleLowerCase('ru') === normalizedLogin);
+                    .filter(user => normalizeWalletLogin(user.login) === normalizedLogin);
 
                 if (matchingUsers.length === 0) {
-                    alert('Ошибка: аккаунт не найден.');
+                    const availableLogins = snapshot.docs
+                        .map(doc => String((doc.data() || {}).login || '').trim())
+                        .filter(Boolean);
+
+                    console.error('[CozisWallet auth diagnostic]', {
+                        projectId: firebase.app().options.projectId,
+                        collection: 'users',
+                        documentsRead: snapshot.size,
+                        enteredLogin: String(login),
+                        normalizedEnteredLogin: normalizedLogin,
+                        storedLogins: availableLogins
+                    });
+
+                    alert(
+                        'Аккаунт не найден в подключённой базе.\\n' +
+                        'Firebase project: ' + firebase.app().options.projectId + '\\n' +
+                        'Документов users прочитано: ' + snapshot.size + '\\n' +
+                        'Логины в этой базе: ' + (availableLogins.join(', ') || 'нет')
+                    );
                     return;
                 }
 
@@ -1072,22 +1111,22 @@
 
                 const userDoc = matchingUsers[0];
 
-                if (String(userDoc.password || '') !== pass) {
+                if (String(userDoc.password ?? '') !== String(pass)) {
                     alert('Неверный пароль.');
                     return;
                 }
 
                 currentAuthUserDocId = userDoc.id;
                 currentAuthUser = userDoc;
-                appState.cards = userDoc.cards || [];
+                appState.cards = Array.isArray(userDoc.cards) ? userDoc.cards : [];
                 appState.pin = userDoc.pin || '';
                 appState.walletId = userDoc.walletId || generateWalletId();
 
                 if (!userDoc.walletId) {
-                    syncUserDataToCloud();
+                    await syncUserDataToCloud();
                 }
 
-                if(!appState.pin) {
+                if (!appState.pin) {
                     goToScreen('screen-pin-setup');
                 } else {
                     appState.modePin = 'lock';
@@ -1095,6 +1134,7 @@
                     goToScreen('screen-pin-lock');
                 }
             } catch (e) {
+                console.error('CozisWallet login error:', e);
                 alert('Ошибка соединения с облачной базой данных: ' + e.message);
             }
         }
@@ -1125,11 +1165,11 @@
             }
 
             try {
-                const normalizedLogin = login.normalize('NFKC').trim().toLocaleLowerCase('ru');
+                await firebaseAuthReady;
+                const normalizedLogin = normalizeWalletLogin(login);
                 const usersSnap = await db.collection('users').get();
                 const loginAlreadyExists = usersSnap.docs.some((doc) => {
-                    const storedLogin = String((doc.data() || {}).login || '')
-                        .normalize('NFKC').trim().toLocaleLowerCase('ru');
+                    const storedLogin = normalizeWalletLogin((doc.data() || {}).login);
                     return storedLogin !== '' && storedLogin === normalizedLogin;
                 });
 
@@ -1268,6 +1308,17 @@
             switchTab('wallet');
         }
 
+
+        function normalizeWalletCardUid(rawUid) {
+            let value = String(rawUid || '').trim().toUpperCase().replace(/[\s_-]/g, '');
+            if (!value) return '';
+            value = value.replace(/[^0-9A-F]/g, '');
+            if (value.length >= 4 && value.length % 2 === 0) {
+                return value.match(/.{2}/g).join(':');
+            }
+            return value;
+        }
+
         function openCardModal(uid, nametag, gradient) {
             document.getElementById('modal-card-nametag').innerText = nametag;
             document.getElementById('modal-card-uid').innerText = uid;
@@ -1279,7 +1330,7 @@
             qrBox.innerHTML = '';
             if (window.QRCode) {
                 new QRCode(qrBox, {
-                    text: String(uid),
+                    text: normalizeWalletCardUid(uid) || String(uid).trim(),
                     width: 152,
                     height: 152,
                     colorDark: '#111111',
