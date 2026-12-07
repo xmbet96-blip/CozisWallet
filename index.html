@@ -417,6 +417,14 @@
             transition: transform 0.2s, box-shadow 0.2s;
             cursor: pointer;
         }
+        .wallet-card-artwork {
+            position:absolute; inset:0; width:100%; height:100%;
+            object-fit:cover; object-position:center; z-index:0;
+            pointer-events:none; border-radius:inherit;
+        }
+        .wallet-card > .card-top, .wallet-card > .card-chip, .wallet-card > .card-bottom {
+            position:relative; z-index:2;
+        }
         .wallet-card:hover { transform: translateY(-3px); box-shadow: 0 16px 35px rgba(0,0,0,0.6); }
         .wallet-card::before {
             content: '';
@@ -1038,10 +1046,16 @@
                 const snapshot = await db.collection('cards').doc(walletCardDocId(uid)).get();
                 if (snapshot.exists) {
                     const data = snapshot.data() || {};
-                    return data.cardTemplate || null;
+                    return {
+                        cardTemplate: data.cardTemplate || null,
+                        bonuses: Number(data.bonuses ?? data.points ?? 0),
+                        points: Number(data.points ?? data.bonuses ?? 0),
+                        visits: Number(data.visits || 0),
+                        lastVisit: data.lastVisit || ''
+                    };
                 }
             } catch (error) {
-                console.warn('Не удалось получить макет карты CozisNFC:', error);
+                console.warn('Не удалось получить данные карты CozisNFC:', error);
             }
             return null;
         }
@@ -1049,7 +1063,9 @@
         async function hydrateWalletCardTemplates() {
             let changed = false;
             for (const card of appState.cards) {
-                const template = await getCozisCardTemplate(card.uid);
+                const remote = await getCozisCardTemplate(card.uid);
+                if (!remote) continue;
+                const template = remote.cardTemplate;
                 if (template && template.backgroundImage &&
                     (!card.cardTemplate || Number(template.updatedAt || 0) >= Number(card.cardTemplate.updatedAt || 0))) {
                     if (card.cardTemplate?.backgroundImage !== template.backgroundImage ||
@@ -1057,6 +1073,20 @@
                         card.cardTemplate = template;
                         changed = true;
                     }
+                }
+                const freshBonuses = Number(remote.bonuses || 0);
+                if (Number(card.bonuses ?? card.points ?? 0) !== freshBonuses) {
+                    card.bonuses = freshBonuses;
+                    card.points = freshBonuses;
+                    changed = true;
+                }
+                if (remote.visits && Number(card.visits || 0) !== remote.visits) {
+                    card.visits = remote.visits;
+                    changed = true;
+                }
+                if (remote.lastVisit && card.lastVisit !== remote.lastVisit) {
+                    card.lastVisit = remote.lastVisit;
+                    changed = true;
                 }
             }
             if (changed) {
@@ -1311,9 +1341,19 @@
             }
         }
 
-        function startChangePin() {
+        async function startChangePin() {
+            const password = prompt('Для смены PIN-кода введите пароль от аккаунта CozisWallet:');
+            if (password === null) return;
+            if (!currentAuthUser || String(password) !== String(currentAuthUser.password ?? '')) {
+                alert('Неверный пароль аккаунта. PIN-код не изменён.');
+                return;
+            }
             appState.modePin = 'change';
             resetPinInput();
+            const title = document.querySelector('#screen-pin-setup h1');
+            const subtitle = document.querySelector('#screen-pin-setup .subtitle');
+            if (title) title.textContent = 'Новый PIN-код';
+            if (subtitle) subtitle.textContent = 'Пароль подтверждён · придумайте новый PIN из 4 цифр';
             goToScreen('screen-pin-setup');
         }
 
@@ -1376,9 +1416,21 @@
             document.getElementById('modal-card-uid').innerText = uid;
             const modalCard = document.getElementById('modal-wallet-card-bg');
             modalCard.style.background = gradient;
-            modalCard.style.backgroundImage = templateImage ? `linear-gradient(110deg,rgba(0,0,0,.10),rgba(0,0,0,.40)),url("${templateImage}")` : '';
-            modalCard.style.backgroundSize = 'cover';
-            modalCard.style.backgroundPosition = 'center';
+            modalCard.style.backgroundImage = '';
+            modalCard.querySelector('.wallet-modal-card-artwork')?.remove();
+            if (templateImage) {
+                const artwork = document.createElement('img');
+                artwork.className = 'wallet-modal-card-artwork';
+                artwork.src = templateImage;
+                artwork.alt = '';
+                artwork.setAttribute('aria-hidden', 'true');
+                artwork.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:0;pointer-events:none;border-radius:inherit;';
+                modalCard.insertBefore(artwork, modalCard.firstChild);
+                Array.from(modalCard.children).filter(el => el !== artwork).forEach(el => {
+                    el.style.position = 'relative';
+                    el.style.zIndex = '2';
+                });
+            }
 
             // QR содержит UID этой же карты, чтобы Cozis NFC открыл её
             // через тот же обработчик, что и при считывании физической NFC-карты.
@@ -1399,11 +1451,34 @@
                 qrBox.style.fontSize = '11px';
             }
 
+            const modalContent = document.querySelector('#card-modal-overlay .modal-content, #card-modal-overlay .card-modal, #card-modal-overlay > div');
+            let removeBtn = document.getElementById('wallet-remove-card-btn');
+            if (!removeBtn && modalContent) {
+                removeBtn = document.createElement('button');
+                removeBtn.id = 'wallet-remove-card-btn';
+                removeBtn.className = 'btn btn-secondary';
+                removeBtn.style.cssText = 'width:100%;margin-top:12px;border-color:var(--danger);color:var(--danger);';
+                removeBtn.textContent = 'Убрать карту из кошелька';
+                const qr = document.getElementById('modal-card-qr');
+                (qr?.parentElement || modalContent).appendChild(removeBtn);
+            }
+            if (removeBtn) removeBtn.onclick = () => removeWalletCard(uid);
             document.getElementById('card-modal-overlay').classList.add('active');
         }
 
         function closeCardModal() {
             document.getElementById('card-modal-overlay').classList.remove('active');
+        }
+
+        async function removeWalletCard(uid) {
+            const card = appState.cards.find(item => item.uid === uid);
+            if (!card) return;
+            if (!confirm(`Убрать карту «${card.nametag || card.uid}» из CozisWallet?\nДанные карты в базе CozisNFC не удалятся.`)) return;
+            appState.cards = appState.cards.filter(item => item.uid !== uid);
+            await syncUserDataToCloud();
+            closeCardModal();
+            updateWalletUI();
+            showNotification('Карта убрана из вашего кошелька');
         }
 
         function updateWalletUI() {
@@ -1421,7 +1496,8 @@
                     const safeTemplateImage = templateImage;
 
                     container.innerHTML += `
-                        <div class="wallet-card" style="background: ${cardBg};${safeTemplateImage ? `background-image:linear-gradient(110deg,rgba(0,0,0,.10),rgba(0,0,0,.40)),url('${safeTemplateImage}');background-size:cover;background-position:center;` : ''}" onclick="openCardModal('${safeUid}', '${safeNametag}', '${safeGradient}', '${safeTemplateImage}')">
+                        <div class="wallet-card" style="background: ${cardBg};" onclick="openCardModal('${safeUid}', '${safeNametag}', '${safeGradient}', '${safeTemplateImage}')">
+                            ${safeTemplateImage ? `<img class="wallet-card-artwork" src="${safeTemplateImage}" alt="" aria-hidden="true">` : ''}
                             <div class="card-top">
                                 <div class="card-brand-pill"><strong>cozis</strong><span>NFC</span></div>
                                 <div class="card-nfc-mark"><i class="fa-solid fa-wifi"></i></div>
@@ -1429,7 +1505,7 @@
                             <div class="card-chip"></div>
                             <div class="card-bottom">
                                 <div class="card-identity"><div class="card-nametag">${card.nametag}</div><div class="card-uid">${card.uid}</div></div>
-                                <div class="card-points">${Number(card.bonuses || card.points || 0)} Б</div>
+                                <div class="card-points">${Number(card.bonuses ?? card.points ?? 0)} Б</div>
                             </div>
                         </div>
                     `;
