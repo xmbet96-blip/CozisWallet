@@ -1117,8 +1117,24 @@
             }
 
             try {
+                // Проверяем именно значение логина, а не только checkSnap.empty.
+                // В некоторых старых/тестовых наборах данных запрос может вернуть
+                // документы с некорректными полями; они не должны блокировать регистрацию.
+                const normalizedLogin = login.trim().toLocaleLowerCase();
                 const checkSnap = await db.collection('users').where('login', '==', login).get();
-                if (!checkSnap.empty) {
+                let loginAlreadyExists = false;
+
+                checkSnap.forEach((doc) => {
+                    const existingLogin = String((doc.data() || {}).login || '')
+                        .trim()
+                        .toLocaleLowerCase();
+
+                    if (existingLogin && existingLogin === normalizedLogin) {
+                        loginAlreadyExists = true;
+                    }
+                });
+
+                if (loginAlreadyExists) {
                     alert('Такой логин уже занят в системе!');
                     return;
                 }
