@@ -397,6 +397,9 @@
         }
 
         .wallet-card {
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
             width: 100%;
             min-height: 190px;
             height: 190px;
@@ -427,7 +430,13 @@
             pointer-events: none;
         }
 
-        .card-top { display: flex; justify-content: space-between; align-items: flex-start; z-index: 2; }
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; z-index: 2; position: relative; }
+        .card-brand-pill { display:flex; align-items:center; gap:5px; padding:5px 9px; border-radius:8px; border:1px solid rgba(212,175,55,.35); background:rgba(20,20,20,.48); color:#d4af37; font-size:11px; line-height:1; }
+        .card-brand-pill strong { font-weight:900; letter-spacing:.2px; }
+        .card-brand-pill span { font-size:8px; letter-spacing:.8px; color:rgba(255,255,255,.8); }
+        .card-nfc-mark { color:rgba(255,255,255,.85); font-size:16px; transform:rotate(90deg); }
+        .card-identity { display:flex; flex-direction:column; gap:3px; min-width:0; }
+        .card-points { color:#d4af37; font-size:12px; font-weight:900; white-space:nowrap; }
         .card-nametag { font-size: 20px; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
 
         .card-chip {
@@ -500,6 +509,9 @@
         }
 
         .modal-wallet-card {
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
             width: 100%;
             height: 220px;
             border-radius: 24px;
@@ -1016,6 +1028,43 @@
             }
         }
 
+        function walletCardDocId(uid) {
+            return String(uid || '').replace(/[:\\/]/g, '_');
+        }
+
+        async function getCozisCardTemplate(uid) {
+            try {
+                await firebaseAuthReady;
+                const snapshot = await db.collection('cards').doc(walletCardDocId(uid)).get();
+                if (snapshot.exists) {
+                    const data = snapshot.data() || {};
+                    return data.cardTemplate || null;
+                }
+            } catch (error) {
+                console.warn('Не удалось получить макет карты CozisNFC:', error);
+            }
+            return null;
+        }
+
+        async function hydrateWalletCardTemplates() {
+            let changed = false;
+            for (const card of appState.cards) {
+                const template = await getCozisCardTemplate(card.uid);
+                if (template && template.backgroundImage &&
+                    (!card.cardTemplate || Number(template.updatedAt || 0) >= Number(card.cardTemplate.updatedAt || 0))) {
+                    if (card.cardTemplate?.backgroundImage !== template.backgroundImage ||
+                        Number(card.cardTemplate?.updatedAt || 0) !== Number(template.updatedAt || 0)) {
+                        card.cardTemplate = template;
+                        changed = true;
+                    }
+                }
+            }
+            if (changed) {
+                await syncUserDataToCloud();
+                updateWalletUI();
+            }
+        }
+
         async function syncUserDataToCloud() {
             if (!currentAuthUserDocId) return;
             try {
@@ -1121,6 +1170,7 @@
                 appState.cards = Array.isArray(userDoc.cards) ? userDoc.cards : [];
                 appState.pin = userDoc.pin || '';
                 appState.walletId = userDoc.walletId || generateWalletId();
+                hydrateWalletCardTemplates();
 
                 if (!userDoc.walletId) {
                     await syncUserDataToCloud();
@@ -1298,8 +1348,10 @@
                 return;
             }
 
+            const normalizedUid = normalizeWalletCardUid(uid);
             const gradientColor = cardGradients[appState.cards.length % cardGradients.length];
-            const newCard = { uid, nametag, gradient: gradientColor };
+            const cardTemplate = await getCozisCardTemplate(normalizedUid);
+            const newCard = { uid: normalizedUid, nametag, gradient: gradientColor, cardTemplate: cardTemplate || null };
             
             appState.cards.push(newCard);
             await syncUserDataToCloud(); 
@@ -1319,10 +1371,14 @@
             return value;
         }
 
-        function openCardModal(uid, nametag, gradient) {
+        function openCardModal(uid, nametag, gradient, templateImage = '') {
             document.getElementById('modal-card-nametag').innerText = nametag;
             document.getElementById('modal-card-uid').innerText = uid;
-            document.getElementById('modal-wallet-card-bg').style.background = gradient;
+            const modalCard = document.getElementById('modal-wallet-card-bg');
+            modalCard.style.background = gradient;
+            modalCard.style.backgroundImage = templateImage ? `linear-gradient(110deg,rgba(0,0,0,.10),rgba(0,0,0,.40)),url("${templateImage}")` : '';
+            modalCard.style.backgroundSize = 'cover';
+            modalCard.style.backgroundPosition = 'center';
 
             // QR содержит UID этой же карты, чтобы Cozis NFC открыл её
             // через тот же обработчик, что и при считывании физической NFC-карты.
@@ -1358,19 +1414,22 @@
                 container.innerHTML = '';
                 appState.cards.forEach((card, index) => {
                     const cardBg = card.gradient || cardGradients[index % cardGradients.length];
-                    const safeNametag = card.nametag.replace(/'/g, "\\'");
-                    const safeUid = card.uid.replace(/'/g, "\\'");
-                    const safeGradient = cardBg.replace(/'/g, "\\'");
+                    const templateImage = card.cardTemplate && card.cardTemplate.backgroundImage ? card.cardTemplate.backgroundImage : '';
+                    const safeNametag = String(card.nametag || '').replace(/'/g, "\\'");
+                    const safeUid = String(card.uid || '').replace(/'/g, "\\'");
+                    const safeGradient = String(cardBg).replace(/'/g, "\\'");
+                    const safeTemplateImage = templateImage;
 
                     container.innerHTML += `
-                        <div class="wallet-card" style="background: ${cardBg};" onclick="openCardModal('${safeUid}', '${safeNametag}', '${safeGradient}')">
+                        <div class="wallet-card" style="background: ${cardBg};${safeTemplateImage ? `background-image:linear-gradient(110deg,rgba(0,0,0,.10),rgba(0,0,0,.40)),url('${safeTemplateImage}');background-size:cover;background-position:center;` : ''}" onclick="openCardModal('${safeUid}', '${safeNametag}', '${safeGradient}', '${safeTemplateImage}')">
                             <div class="card-top">
-                                <div class="card-nametag">${card.nametag}</div>
-                                <div class="card-chip"></div>
+                                <div class="card-brand-pill"><strong>cozis</strong><span>NFC</span></div>
+                                <div class="card-nfc-mark"><i class="fa-solid fa-wifi"></i></div>
                             </div>
+                            <div class="card-chip"></div>
                             <div class="card-bottom">
-                                <div class="card-uid">${card.uid}</div>
-                                <div class="card-brand">CozisSecure</div>
+                                <div class="card-identity"><div class="card-nametag">${card.nametag}</div><div class="card-uid">${card.uid}</div></div>
+                                <div class="card-points">${Number(card.bonuses || card.points || 0)} Б</div>
                             </div>
                         </div>
                     `;
