@@ -1181,6 +1181,7 @@
 
         let currentAuthUserDocId = null; 
         let currentAuthUser = null;      
+        const walletCardBalanceUnsubs = new Map();
 
         let appState = {
             pin: '',
@@ -1266,14 +1267,14 @@
                         changed = true;
                     }
                 }
-                const freshBonuses = Number(remote.bonuses || 0);
+                const freshBonuses = Number(remote.bonuses ?? remote.points ?? 0);
                 if (Number(card.bonuses ?? card.points ?? 0) !== freshBonuses) {
                     card.bonuses = freshBonuses;
                     card.points = freshBonuses;
                     changed = true;
                 }
-                if (remote.visits && Number(card.visits || 0) !== remote.visits) {
-                    card.visits = remote.visits;
+                if (Number(remote.visits || 0) !== Number(card.visits || 0)) {
+                    card.visits = Number(remote.visits || 0);
                     changed = true;
                 }
                 if (remote.lastVisit && card.lastVisit !== remote.lastVisit) {
@@ -1281,10 +1282,61 @@
                     changed = true;
                 }
             }
-            if (changed) {
-                await syncUserDataToCloud();
-                updateWalletUI();
-            }
+            if (changed) await syncUserDataToCloud();
+            updateWalletUI();
+        }
+
+        // Подписка на корневой документ cards/{uid}. Баланс приходит сюда
+        // напрямую из CozisNFC и обновляется даже если карта была добавлена
+        // в Wallet раньше, чем CozisNFC завершил первую запись в Firestore.
+        function subscribeWalletCardBalances() {
+            walletCardBalanceUnsubs.forEach(unsubscribe => {
+                try { unsubscribe(); } catch (_) {}
+            });
+            walletCardBalanceUnsubs.clear();
+            if (!currentAuthUserDocId || !Array.isArray(appState.cards)) return;
+
+            appState.cards.forEach(card => {
+                const uid = normalizeWalletCardUid(card.uid);
+                if (!uid) return;
+                const docId = walletCardDocId(uid);
+                const unsubscribe = db.collection('cards').doc(docId).onSnapshot(snapshot => {
+                    if (!snapshot.exists) return;
+                    const data = snapshot.data() || {};
+                    const current = appState.cards.find(item => normalizeWalletCardUid(item.uid) === uid);
+                    if (!current) return;
+                    let changed = false;
+                    const points = Number(data.bonuses ?? data.points ?? 0);
+                    if (Number(current.bonuses ?? current.points ?? 0) !== points) {
+                        current.bonuses = points;
+                        current.points = points;
+                        changed = true;
+                    }
+                    if (Number(data.visits || 0) !== Number(current.visits || 0)) {
+                        current.visits = Number(data.visits || 0);
+                        changed = true;
+                    }
+                    if (data.lastVisit && current.lastVisit !== data.lastVisit) {
+                        current.lastVisit = data.lastVisit;
+                        changed = true;
+                    }
+                    const template = data.cardTemplate || null;
+                    if (template && template.backgroundImage &&
+                        (!current.cardTemplate || !current.cardTemplate.backgroundImage ||
+                         Number(template.updatedAt || 0) >= Number(current.cardTemplate.updatedAt || 0))) {
+                        if (current.cardTemplate?.backgroundImage !== template.backgroundImage ||
+                            Number(current.cardTemplate?.updatedAt || 0) !== Number(template.updatedAt || 0)) {
+                            current.cardTemplate = template;
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        updateWalletUI();
+                        syncUserDataToCloud();
+                    }
+                }, error => console.warn('Не удалось обновить баланс карты в реальном времени:', error));
+                walletCardBalanceUnsubs.set(uid, unsubscribe);
+            });
         }
 
         async function syncUserDataToCloud() {
@@ -1389,8 +1441,11 @@
 
                 currentAuthUserDocId = userDoc.id;
                 currentAuthUser = userDoc;
+                walletCardBalanceUnsubs.forEach(unsubscribe => { try { unsubscribe(); } catch (_) {} });
+                walletCardBalanceUnsubs.clear();
                 appState.cards = Array.isArray(userDoc.cards) ? userDoc.cards : [];
                 appState.pin = userDoc.pin || '';
+                subscribeWalletCardBalances();
                 appState.walletId = userDoc.walletId || generateWalletId();
                 hydrateWalletCardTemplates();
 
@@ -1598,11 +1653,21 @@
 
             const normalizedUid = normalizeWalletCardUid(uid);
             const gradientColor = cardGradients[appState.cards.length % cardGradients.length];
-            const cardTemplate = await getCozisCardTemplate(normalizedUid);
-            const newCard = { uid: normalizedUid, nametag, gradient: gradientColor, cardTemplate: cardTemplate || null };
+            const remoteCard = await getCozisCardTemplate(normalizedUid);
+            const newCard = {
+                uid: normalizedUid,
+                nametag,
+                gradient: gradientColor,
+                cardTemplate: remoteCard?.cardTemplate || null,
+                bonuses: Number(remoteCard?.bonuses ?? remoteCard?.points ?? 0),
+                points: Number(remoteCard?.points ?? remoteCard?.bonuses ?? 0),
+                visits: Number(remoteCard?.visits || 0),
+                lastVisit: remoteCard?.lastVisit || ''
+            };
             
             appState.cards.push(newCard);
-            await syncUserDataToCloud(); 
+            await syncUserDataToCloud();
+            subscribeWalletCardBalances();
 
             updateWalletUI();
             switchTab('wallet');
