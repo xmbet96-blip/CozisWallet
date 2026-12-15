@@ -170,6 +170,23 @@
         .screen.active {
             display: flex;
         }
+        /* Registration consent layout: keep text inside the phone viewport */
+        .wallet-consent-panel { width:100%; max-width:100%; min-width:0; box-sizing:border-box; margin:14px 0 16px; padding:14px; border:1px solid var(--border-color); border-radius:14px; background:var(--surface-color); overflow:hidden; }
+        .wallet-consent-row { display:flex; align-items:flex-start; gap:10px; width:100%; min-width:0; box-sizing:border-box; margin:0 0 12px; font-size:12px; line-height:1.45; color:var(--text-main); }
+        .wallet-consent-row:last-of-type { margin-bottom:0; }
+        .wallet-consent-row input { flex:0 0 17px; width:17px; height:17px; margin:1px 0 0; accent-color:var(--accent-color); }
+        .wallet-consent-row span { display:block; flex:1 1 0; min-width:0; overflow-wrap:anywhere; word-break:normal; }
+        .wallet-consent-row a { color:var(--accent-color); text-decoration:underline; }
+        .wallet-consent-note { margin:11px 0 0; color:var(--text-muted); font-size:10px; line-height:1.4; }
+        .wallet-legal-backdrop { position:fixed; inset:0; z-index:9999; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.78); backdrop-filter:blur(8px); }
+        .wallet-legal-backdrop.open { display:flex; }
+        .wallet-legal-dialog { width:min(760px,100%); max-height:min(86vh,900px); overflow:auto; box-sizing:border-box; padding:22px; border:1px solid var(--border-color); border-radius:20px; background:var(--surface-color); color:var(--text-main); box-shadow:0 24px 80px rgba(0,0,0,.55); }
+        .wallet-legal-dialog h2 { font-size:19px; font-weight:800; margin:0 38px 16px 0; }
+        .wallet-legal-dialog h3 { font-size:13px; font-weight:800; margin:18px 0 7px; color:var(--accent-color); }
+        .wallet-legal-dialog p,.wallet-legal-dialog li { font-size:12px; line-height:1.6; color:var(--text-main); }
+        .wallet-legal-dialog ul { padding-left:19px; }
+        .wallet-legal-close { position:sticky; top:0; float:right; border:1px solid var(--border-color); border-radius:10px; padding:7px 11px; background:var(--surface-hover); color:var(--text-main); cursor:pointer; }
+        @media(max-width:480px) { .wallet-legal-backdrop { padding:8px; } .wallet-legal-dialog { padding:16px; max-height:90vh; } }
 
         #screen-intro {
             padding: 0 !important;
@@ -825,6 +842,48 @@
             #screen-profile .theme-option { padding-left: 7px; padding-right: 7px; }
         }
     </style>
+<style>
+.codes-hero{position:relative;overflow:hidden;padding:22px;border-radius:24px;background:radial-gradient(circle at 85% 15%,rgba(196,181,253,.28),transparent 34%),linear-gradient(135deg,#3b1b70 0%,#21123f 55%,#111827 100%);border:1px solid rgba(196,181,253,.22);box-shadow:0 18px 42px rgba(30,12,65,.28);color:#fff}
+.codes-hero:after{content:"";position:absolute;width:170px;height:170px;border:1px solid rgba(255,255,255,.1);border-radius:50%;right:-48px;bottom:-105px;box-shadow:0 0 0 18px rgba(255,255,255,.025),0 0 0 38px rgba(255,255,255,.02)}
+.codes-panel{margin-top:16px;padding:18px;border-radius:22px;background:var(--surface-color);border:1px solid var(--border-color);box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.codes-label{display:block;font-size:11px;font-weight:800;color:var(--text-muted);margin:0 0 7px 2px;letter-spacing:.04em;text-transform:uppercase}
+.codes-field{width:100%;padding:14px 14px;border-radius:14px;background:var(--bg-color);color:var(--text-main);border:1px solid var(--border-color);outline:none;transition:border-color .2s,box-shadow .2s}
+.codes-field:focus{border-color:var(--accent-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-color) 18%,transparent)}
+.codes-submit{width:100%;margin-top:12px;padding:14px;border:0;border-radius:14px;color:#fff;font-size:13px;font-weight:900;letter-spacing:.01em;background:linear-gradient(110deg,#7c3aed,#6d28d9 55%,#4f46e5);box-shadow:0 9px 22px rgba(109,40,217,.25);transition:transform .18s,filter .18s}
+.codes-submit:active{transform:scale(.985)}
+.codes-result{min-height:0;margin-top:12px;font-size:12px;color:var(--text-muted);line-height:1.45}
+#code-success-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(7,5,18,.78);backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity .28s}
+#code-success-overlay.show{opacity:1;pointer-events:auto}
+.code-success-card{position:relative;width:min(340px,100%);padding:28px 22px;border-radius:28px;text-align:center;color:#fff;background:linear-gradient(150deg,#241044,#121326);border:1px solid rgba(196,181,253,.28);box-shadow:0 0 0 1px rgba(255,255,255,.04),0 24px 80px rgba(91,33,182,.42);transform:translateY(16px) scale(.94);transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+#code-success-overlay.show .code-success-card{transform:translateY(0) scale(1)}
+.code-success-icon{width:76px;height:76px;margin:0 auto 16px;border-radius:24px;display:grid;place-items:center;font-size:32px;background:linear-gradient(145deg,#34d399,#059669);box-shadow:0 0 0 9px rgba(16,185,129,.10),0 0 38px rgba(16,185,129,.4);animation:codePop .55s cubic-bezier(.18,.9,.3,1.3) both}
+.code-spark{position:absolute;width:7px;height:7px;border-radius:2px;background:#c4b5fd;animation:codeSpark 1.15s ease-out both}
+.code-spark:nth-child(1){left:12%;top:24%}.code-spark:nth-child(2){right:15%;top:20%;background:#6ee7b7;animation-delay:.08s}.code-spark:nth-child(3){left:20%;bottom:22%;background:#f0abfc;animation-delay:.16s}.code-spark:nth-child(4){right:18%;bottom:24%;background:#fde68a;animation-delay:.12s}
+@keyframes codePop{0%{transform:scale(.45) rotate(-12deg);opacity:0}70%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1);opacity:1}}
+@keyframes codeSpark{0%{opacity:0;transform:translateY(8px) scale(.2) rotate(0)}35%{opacity:1}100%{opacity:0;transform:translateY(-28px) scale(1.4) rotate(80deg)}}
+@media(max-width:380px){.codes-hero{padding:18px}.codes-panel{padding:14px}}
+
+/* Codes screen follows the active Wallet theme */
+.codes-hero{background:radial-gradient(circle at 85% 15%,rgba(var(--accent-rgb),.24),transparent 36%),linear-gradient(135deg,color-mix(in srgb,var(--accent-color) 28%,#17122c) 0%,var(--surface-color) 58%,var(--bg-color) 100%);border-color:color-mix(in srgb,var(--accent-color) 32%,transparent);box-shadow:0 18px 42px rgba(0,0,0,.24)}
+.codes-panel{background:linear-gradient(145deg,var(--surface-color),color-mix(in srgb,var(--bg-color) 32%,var(--surface-color)));border-color:var(--border-color)}
+.codes-field{background:var(--bg-color);border-color:var(--border-color);color:var(--text-main)}
+.codes-submit{background:linear-gradient(110deg,color-mix(in srgb,var(--accent-color) 82%,#3b1b70),var(--accent-color));color:var(--bg-color);box-shadow:0 9px 22px rgba(var(--accent-rgb),.18)}
+#screen-codes .codes-panel [style*="background:rgba(124,58,237"]{background:color-mix(in srgb,var(--accent-color) 16%,transparent)!important;color:var(--accent-color)!important}
+body.theme-orange .codes-hero{background:radial-gradient(circle at 85% 15%,rgba(255,138,69,.28),transparent 36%),linear-gradient(135deg,#54240f,#29140e 58%,#100704)}
+body.theme-green .codes-hero{background:radial-gradient(circle at 85% 15%,rgba(84,214,160,.25),transparent 36%),linear-gradient(135deg,#124b36,#0c2b21 58%,#04100c)}
+body.theme-luxury .codes-hero{background:radial-gradient(circle at 85% 15%,rgba(226,232,240,.2),transparent 36%),linear-gradient(135deg,#353943,#171a20 58%,#090a0d)}
+</style>
+<style id="wallet-code-icon-refresh">
+.codes-icon-tile{flex:0 0 auto;display:grid;place-items:center;color:var(--accent-color);background:color-mix(in srgb,var(--accent-color) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent-color) 28%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.codes-icon-gift{width:50px;height:50px;border-radius:17px;color:#fff;background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.18)}
+.codes-icon-ticket{width:34px;height:34px;border-radius:12px}
+.codes-icon-tile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.codes-icon-gift svg{width:26px;height:26px}
+.codes-submit{display:flex;align-items:center;justify-content:center;gap:9px}.codes-submit-icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+body.theme-orange .codes-icon-tile{color:#ffb27b;background:rgba(255,138,69,.13);border-color:rgba(255,138,69,.28)}
+body.theme-green .codes-icon-tile{color:#70e0b0;background:rgba(84,214,160,.13);border-color:rgba(84,214,160,.28)}
+body.theme-luxury .codes-icon-tile{color:#e5d5a5;background:rgba(214,190,126,.13);border-color:rgba(214,190,126,.28)}
+</style>
+
 </head>
 <body class="theme-purple">
 
@@ -914,6 +973,13 @@
                 <input type="text" id="reg-code" autocomplete="off" placeholder="Введите 4 цифры">
             </div>
             
+            <div id="wallet-consent-block" class="wallet-consent-panel">
+                <label class="wallet-consent-row"><input type="checkbox" id="wallet-consent-terms"><span>Принимаю <a href="#" onclick="openWalletLegal('terms'); return false;">Пользовательское соглашение</a>.</span></label>
+                <label class="wallet-consent-row"><input type="checkbox" id="wallet-consent-privacy"><span>Подтверждаю ознакомление с <a href="#" onclick="openWalletLegal('privacy'); return false;">Политикой обработки персональных данных</a>.</span></label>
+                <label class="wallet-consent-row"><input type="checkbox" id="wallet-consent-data"><span>Отдельно даю <a href="#" onclick="openWalletLegal('consent'); return false;">согласие на обработку персональных данных</a>.</span></label>
+                <p class="wallet-consent-note">Согласие на обработку персональных данных оформляется отдельно от принятия соглашения. Рекламные сообщения не разрешаются.</p>
+            </div>
+
             <button class="btn" onclick="handleRegister()">Зарегистрироваться</button>
             <div class="link-text">Уже есть аккаунт? <span onclick="goToScreen('screen-login')">Войти</span></div>
         </div>
@@ -991,6 +1057,28 @@
             </div>
 
             <button class="btn" onclick="openAddCard()">Добавить карту</button>
+        </div>
+
+        <!-- РАЗДЕЛ ПРОМОКОДОВ И ПОДАРОЧНЫХ КАРТ -->
+        <div id="screen-codes" class="screen">
+            <div class="codes-hero">
+                <div style="position:relative;z-index:1;display:flex;align-items:center;gap:14px;">
+                    <div class="codes-icon-tile codes-icon-gift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18v11H3zM2 6h20v4H2zM12 6v15M12 6H7.8a2.3 2.3 0 1 1 2.2-2.9L12 6Zm0 0h4.2a2.3 2.3 0 1 0-2.2-2.9L12 6Z"/></svg></div>
+                    <div><div style="font-size:22px;font-weight:950;letter-spacing:-.03em;line-height:1.1;">Промокоды и подарки</div><div style="font-size:11px;color:rgba(255,255,255,.72);margin-top:5px;">Бонусы и специальные предложения в одном месте</div></div>
+                </div>
+                <div style="position:relative;z-index:1;margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;"><span style="font-size:10px;font-weight:800;padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12);"><i class="fa-solid fa-gift mr-1"></i>Бонусные подарочные карты</span><span style="font-size:10px;font-weight:800;padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12);"><i class="fa-solid fa-percent mr-1"></i>Промокоды</span></div>
+            </div>
+            <div id="wallet-code-entry-panel" class="codes-panel">
+                <div style="display:flex;align-items:center;gap:9px;margin-bottom:16px;"><div class="codes-icon-tile codes-icon-ticket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6V5Z"/><path d="M12 7v2m0 2v2m0 2v2"/></svg></div><div><div style="font-size:14px;font-weight:900;color:var(--text-main);">Активировать код</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px;">Выберите карту, к которой применить предложение</div></div></div>
+                <label class="codes-label" for="wallet-code-card-select">Карта клиента</label>
+                <select id="wallet-code-card-select" class="codes-field" style="margin-bottom:14px;"></select>
+                <label class="codes-label" for="wallet-customer-code">Подарочная карта или промокод</label>
+                <input id="wallet-customer-code" type="text" autocomplete="off" placeholder="Введите код" class="codes-field" style="text-transform:uppercase;letter-spacing:.08em;font-weight:800;">
+                <button class="codes-submit" onclick="applyWalletCozisCode()"><svg class="codes-submit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/></svg><span>Активировать код</span></button>
+                <div id="wallet-code-result" class="codes-result"></div>
+                <div id="wallet-gift-cards" style="margin-top:10px;"></div>
+            </div>
+            <div style="margin:14px 4px 0;display:flex;gap:9px;align-items:flex-start;color:var(--text-muted);font-size:10px;line-height:1.45;"><i class="fa-solid fa-circle-info" style="margin-top:1px;color:var(--accent-color);"></i><span>Подарочная карта начисляет бонусы на выбранную карту. Промокод может начислить бонусы или предоставить скидку. Условия задаёт организация.</span></div>
         </div>
 
         <!-- 6. ДОБАВЛЕНИЕ КАРТЫ С WEB NFC СКАНЕРОМ -->
@@ -1106,6 +1194,10 @@
             <div class="nav-item active" id="nav-wallet" onclick="switchTab('wallet')">
                 <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="2" stroke-width="2"/><line x1="2" y1="10" x2="22" y2="10" stroke-width="2"/></svg>
                 <span>Карты</span>
+            </div>
+            <div class="nav-item" id="nav-codes" onclick="switchTab('codes')">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M20.5 12.5 12 21l-9-9V3h9l8.5 8.5a.7.7 0 0 1 0 1Z" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="7.5" r="1.2" stroke-width="2"/></svg>
+                <span>Коды</span>
             </div>
             <div class="nav-item" id="nav-profile" onclick="switchTab('profile')">
                 <svg viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke-width="2"/></svg>
@@ -1244,7 +1336,11 @@
                         bonuses: Number(data.bonuses ?? data.points ?? 0),
                         points: Number(data.points ?? data.bonuses ?? 0),
                         visits: Number(data.visits || 0),
-                        lastVisit: data.lastVisit || ''
+                        lastVisit: data.lastVisit || '',
+                        organizationId: data.organizationId || '',
+                        loyaltyTier: data.loyaltyTier || null,
+                        giftCards: Array.isArray(data.giftCards) ? data.giftCards : [],
+                        walletPromo: data.walletPromo || null
                     };
                 }
             } catch (error) {
@@ -1259,6 +1355,10 @@
                 const remote = await getCozisCardTemplate(card.uid);
                 if (!remote) continue;
                 const template = remote.cardTemplate;
+                if (remote.organizationId) card.organizationId = remote.organizationId;
+                if (remote.loyaltyTier !== undefined && card.loyaltyTier !== remote.loyaltyTier) { card.loyaltyTier = remote.loyaltyTier; changed = true; }
+                if (Array.isArray(remote.giftCards)) card.giftCards = remote.giftCards;
+                card.walletPromo = remote.walletPromo || null;
                 if (template && template.backgroundImage &&
                     (!card.cardTemplate || Number(template.updatedAt || 0) >= Number(card.cardTemplate.updatedAt || 0))) {
                     if (card.cardTemplate?.backgroundImage !== template.backgroundImage ||
@@ -1316,10 +1416,11 @@
                         current.visits = Number(data.visits || 0);
                         changed = true;
                     }
-                    if (data.lastVisit && current.lastVisit !== data.lastVisit) {
-                        current.lastVisit = data.lastVisit;
-                        changed = true;
-                    }
+                    if (data.lastVisit && current.lastVisit !== data.lastVisit) { current.lastVisit = data.lastVisit; changed = true; }
+                    if (data.organizationId && current.organizationId !== data.organizationId) { current.organizationId = data.organizationId; changed = true; }
+                    if ((data.loyaltyTier || null) !== (current.loyaltyTier || null)) { current.loyaltyTier = data.loyaltyTier || null; changed = true; }
+                    if (JSON.stringify(current.giftCards || []) !== JSON.stringify(data.giftCards || [])) { current.giftCards = Array.isArray(data.giftCards) ? data.giftCards : []; changed = true; }
+                    if (JSON.stringify(current.walletPromo || null) !== JSON.stringify(data.walletPromo || null)) { current.walletPromo = data.walletPromo || null; changed = true; }
                     const template = data.cardTemplate || null;
                     if (template && template.backgroundImage &&
                         (!current.cardTemplate || !current.cardTemplate.backgroundImage ||
@@ -1353,8 +1454,27 @@
             }
         }
 
-        function finishIntro() {
-            goToScreen('screen-login');
+        async function finishIntro() {
+            const rememberedId = (() => { try { return localStorage.getItem('cozis_wallet_remembered_user'); } catch (_) { return null; } })();
+            if (!rememberedId) { goToScreen('screen-login'); return; }
+            try {
+                await firebaseAuthReady;
+                const rememberedSnap = await db.collection('users').doc(rememberedId).get();
+                if (!rememberedSnap.exists) { localStorage.removeItem('cozis_wallet_remembered_user'); goToScreen('screen-login'); return; }
+                const userDoc = { id: rememberedSnap.id, ...rememberedSnap.data() };
+                currentAuthUserDocId = userDoc.id; currentAuthUser = userDoc;
+                walletCardBalanceUnsubs.forEach(unsubscribe => { try { unsubscribe(); } catch (_) {} }); walletCardBalanceUnsubs.clear();
+                appState.cards = Array.isArray(userDoc.cards) ? userDoc.cards : [];
+                appState.pin = userDoc.pin || '';
+                appState.walletId = userDoc.walletId || generateWalletId();
+                subscribeWalletCardBalances();
+                await hydrateWalletCardTemplates();
+                if (!appState.pin) { appState.modePin = 'setup'; goToScreen('screen-pin-setup'); }
+                else { appState.modePin = 'lock'; resetPinInput(); goToScreen('screen-pin-lock'); }
+            } catch (error) {
+                console.warn('Не удалось восстановить сессию CozisWallet:', error);
+                goToScreen('screen-login');
+            }
         }
 
         function goToScreen(screenId) {
@@ -1362,7 +1482,7 @@
             document.getElementById(screenId).classList.add('active');
 
             const bottomNav = document.getElementById('main-bottom-nav');
-            if (screenId === 'screen-wallet' || screenId === 'screen-profile') {
+            if (screenId === 'screen-wallet' || screenId === 'screen-codes' || screenId === 'screen-profile') {
                 bottomNav.style.display = 'flex';
             } else {
                 bottomNav.style.display = 'none';
@@ -1375,6 +1495,10 @@
                 document.getElementById('nav-wallet').classList.add('active');
                 goToScreen('screen-wallet');
                 updateWalletUI();
+            } else if(tabName === 'codes') {
+                document.getElementById('nav-codes').classList.add('active');
+                goToScreen('screen-codes');
+                refreshWalletCodeCardOptions();
             } else if(tabName === 'profile') {
                 document.getElementById('nav-profile').classList.add('active');
                 openProfile();
@@ -1441,6 +1565,7 @@
 
                 currentAuthUserDocId = userDoc.id;
                 currentAuthUser = userDoc;
+                try { localStorage.setItem('cozis_wallet_remembered_user', userDoc.id); } catch (_) {}
                 walletCardBalanceUnsubs.forEach(unsubscribe => { try { unsubscribe(); } catch (_) {} });
                 walletCardBalanceUnsubs.clear();
                 appState.cards = Array.isArray(userDoc.cards) ? userDoc.cards : [];
@@ -1485,7 +1610,13 @@
                 alert('Заполните все поля и получите код!');
                 return;
             }
-
+            const consentTerms = document.getElementById('wallet-consent-terms')?.checked === true;
+            const consentPrivacy = document.getElementById('wallet-consent-privacy')?.checked === true;
+            const consentData = document.getElementById('wallet-consent-data')?.checked === true;
+            if (!consentTerms || !consentPrivacy || !consentData) {
+                alert('Для регистрации необходимо принять Пользовательское соглашение, ознакомиться с Политикой конфиденциальности и дать согласие на обработку персональных данных.');
+                return;
+            }
             if(code !== generatedRegCode) {
                 alert('Неверный код подтверждения!');
                 return;
@@ -1506,16 +1637,18 @@
                 }
 
                 const newWalletId = generateWalletId();
+                const consentRecord = {
+                    termsAccepted: true, privacyAcknowledged: true, personalDataConsent: true, marketingConsent: false,
+                    documentVersions: { userAgreement: 'coziswallet-user-agreement-ru-v1.1', privacyPolicy: 'coziswallet-privacy-ru-v1.1', personalDataConsent: 'coziswallet-data-consent-ru-v1.1' },
+                    acceptedAt: new Date().toISOString(), method: 'registration-checkboxes'
+                };
                 const newUserRef = await db.collection('users').add({
-                    login: login,
-                    password: pass,
-                    pin: '',
-                    walletId: newWalletId,
-                    cards: []
+                    login: login, password: pass, pin: '', walletId: newWalletId, cards: [], consents: consentRecord
                 });
 
                 currentAuthUserDocId = newUserRef.id;
                 currentAuthUser = { login, password: pass, cards: [], pin: '', walletId: newWalletId };
+                try { localStorage.setItem('cozis_wallet_remembered_user', newUserRef.id); } catch (_) {}
                 appState.cards = [];
                 appState.pin = '';
                 appState.walletId = newWalletId;
@@ -1662,7 +1795,10 @@
                 bonuses: Number(remoteCard?.bonuses ?? remoteCard?.points ?? 0),
                 points: Number(remoteCard?.points ?? remoteCard?.bonuses ?? 0),
                 visits: Number(remoteCard?.visits || 0),
-                lastVisit: remoteCard?.lastVisit || ''
+                lastVisit: remoteCard?.lastVisit || '',
+                organizationId: remoteCard?.organizationId || '',
+                giftCards: remoteCard?.giftCards || [],
+                walletPromo: remoteCard?.walletPromo || null
             };
             
             appState.cards.push(newCard);
@@ -1767,6 +1903,7 @@
                     const safeUid = String(card.uid || '').replace(/'/g, "\\'");
                     const safeGradient = String(cardBg).replace(/'/g, "\\'");
                     const safeTemplateImage = templateImage;
+                    const safeTier = String(card.loyaltyTier || '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 
                     container.innerHTML += `
                         <div class="wallet-card" style="background: ${cardBg};" onclick="openCardModal('${safeUid}', '${safeNametag}', '${safeGradient}', '${safeTemplateImage}')">
@@ -1777,14 +1914,127 @@
                             </div>
                             <div class="card-chip"></div>
                             <div class="card-bottom">
-                                <div class="card-identity"><div class="card-nametag">${card.nametag}</div><div class="card-uid">${card.uid}</div></div>
+                                <div class="card-identity"><div class="card-nametag">${card.nametag}</div><div class="card-uid">${card.uid}</div>${safeTier ? `<span style="display:inline-flex;width:max-content;max-width:min(100%,180px);align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin-top:6px;padding:4px 10px 5px;border-radius:7px;border:1px solid rgba(255,255,255,.32);background:rgba(0,0,0,.38);font-size:10px;line-height:1.15;font-weight:850;letter-spacing:.025em;color:#fff;box-sizing:border-box;">${safeTier}</span>` : ''}</div>
                                 <div class="card-points">${Number(card.bonuses ?? card.points ?? 0)} Б</div>
                             </div>
                         </div>
                     `;
                 });
             }
+            refreshWalletCodeCardOptions();
         }
+
+        function walletOrgSlug(value) { return String(value || '').trim().toLowerCase().replace(/[^a-zа-яё0-9_-]+/giu, '_').replace(/^_+|_+$/g, ''); }
+        async function walletCodeHash(value) {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value || '').trim().toUpperCase()));
+            return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, '0')).join('');
+        }
+        function refreshWalletCodeCardOptions() {
+            const select = document.getElementById('wallet-code-card-select'); if (!select) return;
+            const previous = select.value;
+            select.innerHTML = appState.cards.map(c => `<option value="${String(c.uid).replace(/"/g,'&quot;')}">${String(c.nametag || c.uid).replace(/[<>]/g,'')} · ${String(c.organizationId || 'организация не определена').replace(/[<>]/g,'')}</option>`).join('');
+            if (previous && appState.cards.some(c => c.uid === previous)) select.value = previous;
+            renderWalletGiftCards();
+            const selectedCard = appState.cards.find(c => c.uid === select.value);
+            checkWalletCodesAvailability(selectedCard?.organizationId);
+        }
+        function renderWalletGiftCards() {
+            const box = document.getElementById('wallet-gift-cards'); if (!box) return;
+            const uid = document.getElementById('wallet-code-card-select')?.value;
+            const card = appState.cards.find(c => c.uid === uid);
+            box.innerHTML = '';
+        }
+        let codeSuccessTimer = null;
+        window.closeCodeSuccessAnimation = function() {
+            const overlay = document.getElementById('code-success-overlay');
+            overlay?.classList.remove('show');
+            if (codeSuccessTimer) clearTimeout(codeSuccessTimer);
+        };
+        window.showCodeSuccessAnimation = function(message) {
+            const overlay = document.getElementById('code-success-overlay');
+            const text = document.getElementById('code-success-message');
+            if (!overlay || !text) return;
+            text.textContent = message || 'Ваш код успешно применён.';
+            overlay.classList.add('show');
+            if (codeSuccessTimer) clearTimeout(codeSuccessTimer);
+            codeSuccessTimer = setTimeout(() => overlay.classList.remove('show'), 3600);
+        };
+        async function checkWalletCodesAvailability(organizationId) {
+            const entry = document.getElementById('wallet-code-entry-panel');
+            const disabled = document.getElementById('wallet-codes-disabled');
+            if (entry) entry.style.display = 'block';
+            if (disabled) disabled.style.display = 'none';
+            return true;
+        }
+
+        window.applyWalletCozisCode = async function() {
+            const output = document.getElementById('wallet-code-result');
+            const code = document.getElementById('wallet-customer-code')?.value.trim().toUpperCase();
+            const uid = document.getElementById('wallet-code-card-select')?.value;
+            const card = appState.cards.find(c => c.uid === uid);
+            if (!code || !card) { output.textContent = 'Добавьте карту и выберите её перед вводом кода.'; return; }
+            if (!card.organizationId) { output.textContent = 'Не удалось определить организацию этой карты. Обновите карту или обратитесь в организацию.'; return; }
+            try {
+                await firebaseAuthReady;
+                const hash = await walletCodeHash(code);
+                const codeRef = db.collection('cozisCodes').doc(walletOrgSlug(card.organizationId) + '_' + hash);
+                const codePreview = await codeRef.get();
+                const cardRef = db.collection('cards').doc(walletCardDocId(card.uid));
+                const orgClientRef = db.collection('artifacts').doc('cozis-nfc-app').collection('public').doc('data').collection('org_' + String(card.organizationId).toLowerCase() + '_clients').doc(walletCardDocId(card.uid));
+                let message = '';
+                let historyItem = null;
+                await db.runTransaction(async tx => {
+                    const codeSnap = await tx.get(codeRef); if (!codeSnap.exists) throw new Error('Код не найден для этой организации.');
+                    const d = codeSnap.data(); const now = Date.now();
+                    if (!d.active) throw new Error('Код отключён.');
+                    if (d.expiresAt && now > d.expiresAt) throw new Error('Срок действия кода истёк.');
+                    const used = Array.isArray(d.redeemedUids) ? d.redeemedUids : [];
+                    if (d.kind === 'promo') {
+                        if (used.includes(card.uid)) throw new Error('Эта карта уже использовала промокод.');
+                        if (Number(d.uses || 0) >= Number(d.maxUses || 1)) throw new Error('Лимит использований исчерпан.');
+                        if (d.rewardType === 'bonus') {
+                            const snap = await tx.get(cardRef); const data = snap.exists ? snap.data() : {};
+                            const orgSnap = await tx.get(orgClientRef); const orgData = orgSnap.exists ? orgSnap.data() : {};
+                            const next = Number(data.bonuses ?? data.points ?? card.bonuses ?? 0) + Number(d.value || 0);
+                            historyItem = {type:'code',title:'Промокод активирован',detail:`Начислено +${Number(d.value||0)} бонусов`,amount:Number(d.value||0),codeValue:code,createdAt:new Date(now).toISOString()};
+                            tx.set(cardRef, { bonuses: next, points: next, organizationId: card.organizationId, transactionHistory:[...(Array.isArray(data.transactionHistory)?data.transactionHistory:[]),historyItem] }, { merge: true });
+                            tx.set(orgClientRef, { bonuses: next, points: next, organizationId: card.organizationId, transactionHistory:[...(Array.isArray(orgData.transactionHistory)?orgData.transactionHistory:[]),historyItem] }, { merge: true });
+                            message = `Промокод применён: начислено ${d.value} бонусов.`;
+                        } else {
+                            const snap = await tx.get(cardRef); const data = snap.exists ? snap.data() : {};
+                            const orgSnap = await tx.get(orgClientRef); const orgData = orgSnap.exists ? orgSnap.data() : {};
+                            const promo = { title: d.title || 'Промокод', rewardType: d.rewardType, value: Number(d.value || 0), codeHash: hash, appliedAt: now };
+                            const discountLabel = d.rewardType === 'percent' ? d.value + '%' : d.value + ' ₽';
+                            historyItem = {type:'code',title:'Промокод активирован',detail:`Применена скидка ${discountLabel}`,discountValue:discountLabel,codeValue:code,createdAt:new Date(now).toISOString()};
+                            tx.set(cardRef, { walletPromo: promo, organizationId: card.organizationId, transactionHistory:[...(Array.isArray(data.transactionHistory)?data.transactionHistory:[]),historyItem] }, { merge: true });
+                            tx.set(orgClientRef, { walletPromo: promo, organizationId: card.organizationId, transactionHistory:[...(Array.isArray(orgData.transactionHistory)?orgData.transactionHistory:[]),historyItem] }, { merge: true });
+                            message = `Промокод применён: скидка ${discountLabel}. Покажите карту кассиру.`;
+                        }
+                        tx.update(codeRef, { uses: Number(d.uses || 0) + 1, redeemedUids: [...used, card.uid] });
+                    } else if (d.kind === 'gift') {
+                        if (d.claimedUid || d.redeemed) throw new Error('Эта подарочная карта уже использована.');
+                        if (Number(d.uses || 0) >= Number(d.maxUses || 1)) throw new Error('Лимит использований исчерпан.');
+                        const snap = await tx.get(cardRef); const data = snap.exists ? snap.data() : {};
+                        const orgSnap = await tx.get(orgClientRef); const orgData = orgSnap.exists ? orgSnap.data() : {};
+                        const amount = Math.max(0, Number(d.value || 0));
+                        if (!amount) throw new Error('В подарочной карте не указано количество бонусов.');
+                        const next = Number(data.bonuses ?? data.points ?? orgData.bonuses ?? orgData.points ?? card.bonuses ?? 0) + amount;
+                        historyItem = {type:'code',title:'Подарочная карта активирована',detail:`Начислено +${amount} бонусов`,amount,codeValue:code,createdAt:new Date(now).toISOString()};
+                        tx.set(cardRef, { bonuses: next, points: next, organizationId: card.organizationId, transactionHistory:[...(Array.isArray(data.transactionHistory)?data.transactionHistory:[]),historyItem] }, { merge: true });
+                        tx.set(orgClientRef, { bonuses: next, points: next, organizationId: card.organizationId, transactionHistory:[...(Array.isArray(orgData.transactionHistory)?orgData.transactionHistory:[]),historyItem] }, { merge: true });
+                        tx.update(codeRef, { claimedUid: card.uid, claimedAt: now, redeemed: true, redeemedAt: now, uses: Number(d.uses || 0) + 1, redeemedUids: [...(Array.isArray(d.redeemedUids) ? d.redeemedUids : []), card.uid] });
+                        message = `Подарочная карта применена: начислено ${amount} бонусов. Новый баланс: ${next} Б.`;
+                    } else throw new Error('Неизвестный тип кода.');
+                });
+                card.organizationId = card.organizationId;
+                await getCozisCardTemplate(card.uid).then(remote => { if (remote) { card.bonuses = remote.bonuses; card.points = remote.points; card.giftCards = remote.giftCards || card.giftCards; card.walletPromo = remote.walletPromo || card.walletPromo; } });
+                await syncUserDataToCloud(); updateWalletUI(); refreshWalletCodeCardOptions();
+                output.textContent = message; document.getElementById('wallet-customer-code').value = '';
+                showCodeSuccessAnimation(message);
+                showNotification(message);
+            } catch (e) { output.textContent = e.message || 'Не удалось применить код.'; showNotification(e.message || 'Ошибка применения кода.'); }
+        };
+        document.addEventListener('change', e => { if (e.target?.id === 'wallet-code-card-select') renderWalletGiftCards(); });
 
         function openProfile() {
             const username = currentAuthUser ? currentAuthUser.login : 'admin';
@@ -1802,12 +2052,65 @@
         }
 
         function logout() {
+            try { localStorage.removeItem('cozis_wallet_remembered_user'); } catch (_) {}
             appState.cards = [];
             currentAuthUser = null;
             currentAuthUserDocId = null;
             currentPinInput = '';
             goToScreen('screen-login');
         }
-    </script>
+    
+        const WALLET_LEGAL_TEXTS = {
+          terms: `<p><b>Редакция от 08.12.2026. Проект документа.</b> Настоящее соглашение регулирует использование приложения CozisWallet (далее — Сервис).</p>
+            <h3>1. Сведения о владельце сервиса</h3><p>Сервис администрируется командой Cozis (далее — Администрация Сервиса). В настоящем тексте под Администрацией Сервиса понимается лицо, обеспечивающее работу приложения. Обязательные сведения об операторе персональных данных и способ связи с ним должны быть доступны пользователю в опубликованной информации о сервисе.</p>
+            <h3>2. Назначение сервиса</h3><p>CozisWallet — цифровой кошелёк для добавления, хранения и отображения карт программ лояльности организаций, а также доступных по таким картам сведений, включая бонусный баланс и историю, если они предоставляются соответствующей организацией. Сервис не является банком, электронным кошельком для денежных средств или платёжным средством. Бонусы не являются денежными средствами и не гарантируются Администратором.</p>
+            <h3>3. Регистрация и аккаунт</h3><p>Пользователь предоставляет достоверные данные, обеспечивает конфиденциальность учётных данных и отвечает за действия, совершённые через аккаунт, если иное не установлено законом. Запрещается использовать Сервис для нарушения прав третьих лиц, вмешательства в работу Сервиса, обхода ограничений или незаконного доступа к данным.</p>
+            <h3>4. Карты и бонусы организаций</h3><p>Организация, выпустившая карту, самостоятельно устанавливает правила начисления, списания, срока действия и использования бонусов. Условия программы лояльности доводятся до Пользователя такой организацией. При расхождении сведений о бонусах следует обратиться к организации-эмитенту карты. CozisWallet отображает сведения, полученные из подключённых систем, и не определяет размер бонусов.</p>
+            <h3>5. Данные и конфиденциальность</h3><p>Обработка персональных данных осуществляется в соответствии с отдельным согласием Пользователя и Политикой обработки персональных данных. Передача сведений организации-эмитенту карты осуществляется в объёме, необходимом для идентификации карты и отображения её данных, при наличии соответствующего правового основания.</p>
+            <h3>6. Доступность и ответственность</h3><p>Администратор принимает разумные меры для поддержания работы Сервиса, но не гарантирует его непрерывную и безошибочную доступность. Администратор не отвечает за правила, начисление и списание бонусов, действия организаций-эмитентов и временную недоступность внешних систем, кроме случаев, когда ответственность не может быть ограничена законом.</p>
+            <h3>7. Обращения и прекращение использования</h3><p>Пользователь может прекратить использование Сервиса и направить запрос на удаление аккаунта и данных через доступный канал обратной связи Cozis. Удаление может быть ограничено обязанностью сохранить отдельные сведения в случаях, предусмотренных законом. Обращения рассматриваются в сроки, установленные законодательством РФ.</p>
+            <h3>8. Изменения и применимое право</h3><p>К соглашению применяется право Российской Федерации. Новая редакция публикуется в Сервисе с указанием даты вступления в силу. Если изменение требует нового согласия, оно запрашивается отдельно.</p>
+            <p>Для связи с Администрацией Сервиса используйте канал обратной связи, опубликованный в приложении или на официальной странице Cozis.</p>`,
+          privacy: `<p><b>Редакция от 08.12.2026. Проект документа.</b></p>
+            <h3>1. Оператор</h3><p>В тексте используется обозначение «Оператор» — лицо, которое самостоятельно или совместно с другими лицами организует и (или) осуществляет обработку персональных данных и определяет её цели и состав. Актуальные сведения об операторе и способ направления обращений должны быть предоставлены пользователю в информации о сервисе.</p>
+            <h3>2. Какие данные обрабатываются</h3><ul><li>логин и идентификаторы аккаунта/кошелька;</li><li>сведения о добавленных картах: идентификатор карты (в том числе NFC UID или его нормализованное представление), название/метка карты;</li><li>сведения, отображаемые по карте: бонусный баланс, доступные сведения об операциях и программе лояльности;</li><li>технические сведения, необходимые для работы, защиты и диагностики Сервиса: журналы событий, сведения об устройстве и браузере в пределах фактически собираемых данных.</li></ul><p>Необходимо удалить из этого перечня любые категории, которые приложение фактически не собирает, и добавить все реально собираемые категории.</p>
+            <h3>3. Цели и основания</h3><p>Цели: создание и ведение аккаунта; авторизация; добавление и отображение карт; синхронизация данных карты с организацией-эмитентом; поддержка пользователей; обеспечение безопасности и предотвращение злоупотреблений; исполнение обязанностей, установленных законом. Основания: согласие субъекта, исполнение соглашения с Пользователем и иные основания, предусмотренные статьёй 6 Федерального закона № 152-ФЗ, в зависимости от конкретной операции.</p>
+            <h3>4. Операции и способы обработки</h3><p>Оператор может осуществлять сбор, запись, систематизацию, накопление, хранение, уточнение, использование, передачу в предусмотренных целях, блокирование и удаление данных с использованием средств автоматизации. Сроки хранения: в течение действия аккаунта и далее в пределах сроков, необходимых для заявленных целей, рассмотрения претензий и исполнения требований закона; конкретные сроки и правила удаления должны быть установлены внутренним регламентом оператора.</p>
+            <h3>5. Передача и поручение обработки</h3><p>Данные могут обрабатываться поставщиками инфраструктуры и сервисов, фактически используемых Оператором (включая Firebase/Google и иных подрядчиков — только после проверки состава сервисов, условий поручения, мест хранения и трансграничной передачи). Данные карты могут быть доступны организации, выпустившей соответствующую карту, в объёме, необходимом для её обслуживания. Сведения о фактических получателях и обработчиках, их функциях и правовых основаниях должны быть доступны пользователю в опубликованной информации.</p>
+            <h3>6. Локализация и безопасность</h3><p>При сборе персональных данных граждан РФ через Интернет оператор обеспечивает запись, систематизацию, накопление, хранение, уточнение и извлечение данных с использованием баз данных, находящихся на территории РФ, в случаях и объёме, предусмотренных частью 5 статьи 18 Федерального закона № 152-ФЗ. Фактическое местонахождение баз каждого используемого продукта Firebase должно быть проверено отдельно. Оператор принимает необходимые организационные и технические меры защиты.</p>
+            <h3>7. Права субъекта и обращения</h3><p>Субъект вправе запросить сведения об обработке, потребовать уточнения, блокирования или уничтожения данных при наличии оснований, отозвать согласие и обжаловать действия оператора. Запрос направляется через доступный канал обратной связи Cozis с пометкой «Персональные данные». Оператор проверяет личность заявителя и отвечает в сроки, предусмотренные законом.</p>
+            <h3>8. Обращения</h3><p>Для реализации прав субъекта персональных данных используйте канал обратной связи, опубликованный в приложении или на официальной странице Cozis. Перед запуском оператор обеспечивает доступность актуальных сведений о себе и способах связи.</p>`,
+          consent: `<p><b>Отдельное согласие на обработку персональных данных. Редакция от 08.12.2026. Проект.</b></p>
+            <p>Я, пользователь CozisWallet, действуя свободно, своей волей и в своём интересе, предоставляю Оператору персональных данных, администрирующему CozisWallet (далее — Оператор), согласие на обработку моих персональных данных на следующих условиях.</p>
+            <h3>1. Перечень данных</h3><p>Логин и идентификатор аккаунта/кошелька; сведения о добавленных картах и их идентификаторах (включая NFC UID, если он передаётся); наименование/метка карты; сведения о бонусном балансе и операциях, которые передаются эмитентом карты; технические журналы и сведения об устройстве/браузере в объёме, фактически собираемом Сервисом.</p>
+            <h3>2. Цели обработки</h3><p>Регистрация и сопровождение аккаунта; авторизация; добавление, хранение и отображение карт; синхронизация данных с организацией, выпустившей карту; поддержка пользователей; обеспечение безопасности Сервиса и расследование технических инцидентов.</p>
+            <h3>3. Действия и способы</h3><p>Согласие распространяется на сбор, запись, систематизацию, накопление, хранение, уточнение, извлечение, использование, передачу в указанных целях, блокирование и удаление персональных данных, как с использованием средств автоматизации, так и без них, если это применимо.</p>
+            <h3>4. Получатели и порученные лица</h3><p>Передача допускается организациям-эмитентам добавленных карт в объёме, необходимом для обслуживания карты, а также лицам, которым Оператор поручил обработку на законном основании и при наличии необходимых договоров. Конкретный список подрядчиков, включая облачных провайдеров, должен быть опубликован Оператором в Политике.</p>
+            <h3>5. Срок действия и отзыв</h3><p>Согласие действует до достижения целей обработки либо до его отзыва, если дальнейшая обработка не допускается на ином законном основании. Отозвать согласие можно через доступный канал обратной связи Cozis с темой «Отзыв согласия на обработку персональных данных». После отзыва Оператор прекращает обработку и уничтожает данные в сроки и случаях, установленных законом, если отсутствует иное законное основание для продолжения обработки.</p>
+            <p>Настоящее согласие не включает рекламные и маркетинговые рассылки, передачу данных для рекламы или публикацию данных в открытом доступе.</p>`
+        };
+        function openWalletLegal(type) {
+          const modal=document.getElementById('wallet-legal-modal');
+          const title=document.getElementById('wallet-legal-title');
+          const titles={terms:'Пользовательское соглашение CozisWallet',privacy:'Политика обработки персональных данных CozisWallet',consent:'Согласие на обработку персональных данных'};
+          if(!WALLET_LEGAL_TEXTS[type]) return;
+          title.textContent=titles[type];
+          document.getElementById('wallet-legal-content').innerHTML=WALLET_LEGAL_TEXTS[type];
+          modal.classList.add('open'); document.body.style.overflow='hidden';
+        }
+        function closeWalletLegal(){document.getElementById('wallet-legal-modal').classList.remove('open');document.body.style.overflow='';}
+        window.openWalletLegal=openWalletLegal; window.closeWalletLegal=closeWalletLegal;
+        document.addEventListener('keydown',e=>{if(e.key==='Escape')closeWalletLegal();});
+
+</script>
+
+    <div id="wallet-legal-modal" class="wallet-legal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wallet-legal-title" onclick="if(event.target===this) closeWalletLegal()">
+      <section class="wallet-legal-dialog"><button class="wallet-legal-close" type="button" onclick="closeWalletLegal()">Закрыть ✕</button><h2 id="wallet-legal-title">Документ</h2><div id="wallet-legal-content"></div></section>
+    </div>
+
+
+    <div id="code-success-overlay" aria-live="polite" role="status">
+      <div class="code-success-card"><span class="code-spark"></span><span class="code-spark"></span><span class="code-spark"></span><span class="code-spark"></span><div class="code-success-icon"><i class="fa-solid fa-check"></i></div><div style="font-size:19px;font-weight:950;letter-spacing:-.02em;">Успешно активировано!</div><div id="code-success-message" style="font-size:12px;line-height:1.5;color:rgba(255,255,255,.72);margin-top:8px;"></div><button type="button" onclick="closeCodeSuccessAnimation()" style="margin-top:20px;width:100%;padding:12px;border-radius:13px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);color:white;font-size:12px;font-weight:900;">Отлично</button></div>
+    </div>
 </body>
 </html>
